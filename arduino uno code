@@ -1,0 +1,120 @@
+#include <SoftwareSerial.h> 
+ 
+SoftwareSerial nodemcu(2,3); 
+ 
+int sensor1 = A0; 
+int sensor2 = A1;  
+int sensor3 = A2;  
+ 
+int sdata1 = 0; // sensor1 data 
+int sdata2 = 0; // sensor2 data 
+int sdata3 = 0; // sensor3 data 
+ 
+String cdata; // complete data, consisting of sensors values 
+ 
+void setup() 
+{ 
+Serial.begin(9600);  
+nodemcu.begin(9600); 
+ 
+pinMode(sensor1, INPUT); 
+pinMode(sensor2, INPUT); 
+pinMode(sensor3, INPUT); 
+pinMode(4, OUTPUT); // TO ON/OFF VARIABLE RESISTOR 
+digitalWrite(4, HIGH);  
+ 
+} 
+ 
+void loop() 
+{ 
+   
+    sdata1 = analogRead(sensor1); 
+    sdata2 = analogRead(sensor2); 
+    sdata3 = analogRead(sensor3); 
+   cdata = cdata + sdata1+","+sdata2+","+sdata3; // comma will be used a 
+delimeter 
+   Serial.println(cdata);  
+   nodemcu.println(cdata); 
+   delay(2000); // 100 milli seconds 
+   cdata = "";  
+ 
+} 
+ 
+ 
+ESP8266 
+#define BLYNK_TEMPLATE_ID "TMPL3vJjW8VG0" 
+#define BLYNK_TEMPLATE_NAME "SMOKE" 
+#define BLYNK_AUTH_TOKEN "BjrmB930poiO85VjYHVw5R2Eazl0wz89" 
+ 
+#define BLYNK_PRINT Serial 
+#include <ESP8266WiFi.h> 
+#include <BlynkSimpleEsp8266.h> 
+ 
+char auth[] = "BjrmB930poiO85VjYHVw5R2Eazl0wz89"; 
+char ssid[] = "NORDCE"; 
+char pass[] = "12345678"; 
+ 
+BlynkTimer timer; 
+ 
+char receivedData[50]; // Character array to store received data 
+int sensorValues[3];   // Array to store sensor values 
+ 
+void myTimerEvent() 
+{ 
+  Blynk.virtualWrite(V0, millis() / 1000); 
+} 
+ 
+void setup() 
+{ 
+  Serial.begin(9600); 
+  Blynk.begin(auth, ssid, pass); 
+  timer.setInterval(1000L, sensorvalue0); 
+  timer.setInterval(1000L, sensorvalue1);  
+  timer.setInterval(1000L, sensorvalue2);  
+} 
+ 
+void loop() 
+{ 
+  if (Serial.available() > 0) 
+  { 
+    static int index = 0; 
+    char receivedChar = Serial.read(); 
+    if (receivedChar != '\n') 
+    { 
+      receivedData[index++] = receivedChar; 
+    } 
+    else 
+    { 
+      receivedData[index] = '\0'; // Null terminate the string 
+      parseData(receivedData); 
+      index = 0; // Reset index for the next message 
+    } 
+  } 
+  Blynk.run(); 
+  timer.run(); 
+} 
+ 
+void parseData(char *data) 
+{ 
+  char *token = strtok(data, ","); 
+  for (int i = 0; i < 3 && token != NULL; i++) 
+  { 
+    sensorValues[i] = atoi(token); 
+    token = strtok(NULL, ","); 
+  } 
+} 
+ 
+void sensorvalue0() 
+{ 
+  Blynk.virtualWrite(V1, sensorValues[0]); 
+} 
+ 
+void sensorvalue1() 
+{ 
+  Blynk.virtualWrite(V2, sensorValues[1]); 
+} 
+void sensorvalue2() 
+{ 
+    Blynk.virtualWrite(V0, sensorValues[2]); 
+} 
+ 
